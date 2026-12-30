@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Data Ingestion & Quarantine - AgriHarvest{% endblock %}
+{% block content %}
+<div class="page-title-banner">
+  <div class="container">
+    <h2>Data Upload & Live Sensor Stream</h2>
+    <p class="mb-0 text-white-50">Ingest CSV/JSON batches or simulate real-time field telemetry</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="row g-4 mb-4">
+    <!-- Batch Upload -->
+    <div class="col-md-6">
+      <div class="card agri-card p-4 h-100">
+        <h4><i class="bi bi-cloud-upload text-success me-2"></i>Upload Dataset (.CSV / .JSON)</h4>
+        <p class="text-muted small">Records with missing values or negative readings are automatically routed to Quarantine.</p>
+        <form method="POST" enctype="multipart/form-data">
+          <div class="mb-3">
+            <input type="file" name="file" accept=".csv,.json" class="form-control" required>
+          </div>
+          <button type="submit" class="btn btn-agri">Upload & Validate</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Live IoT Sensor Simulation -->
+    <div class="col-md-6">
+      <div class="card agri-card p-4 h-100">
+        <h4><i class="bi bi-broadcast text-success me-2"></i>Live Sensor Feed Simulation</h4>
+        <p class="text-muted small">Replays live field sensor packets every 3 seconds into MongoDB and runs alert checks.</p>
+        <button id="simBtn" onclick="toggleStream()" class="btn btn-outline-success">
+          <i class="bi bi-play-fill me-1"></i>Simulate Live Sensor Feed
+        </button>
+        <div id="simLog" class="mt-3 p-2 bg-light border rounded small" style="min-height: 70px;">
+          Stream idle. Click above to start real-time batch ingestion.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quarantine Records Table -->
+  <div class="card agri-card p-4">
+    <h5 class="text-danger mb-3"><i class="bi bi-shield-exclamation me-2"></i>Quarantined Records (Rejected Data)</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle">
+        <thead class="table-danger">
+          <tr>
+            <th>Timestamp</th>
+            <th>Rejection Reason</th>
+            <th>Raw Payload</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for q in quarantined_records %}
+          <tr>
+            <td>{{ q.timestamp }}</td>
+            <td class="fw-bold text-danger">{{ q.error_reason }}</td>
+            <td><code>{{ q.raw_data }}</code></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="text-center text-muted">No quarantined records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let streamInterval = null;
+  function toggleStream() {
+    const btn = document.getElementById('simBtn');
+    const log = document.getElementById('simLog');
+    if (streamInterval) {
+      clearInterval(streamInterval);
+      streamInterval = null;
+      btn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Simulate Live Sensor Feed';
+      btn.classList.replace('btn-danger', 'btn-outline-success');
+      log.innerHTML += '<br><strong>Stream stopped.</strong>';
+    } else {
+      btn.innerHTML = '<i class="bi bi-stop-fill me-1"></i>Stop Sensor Stream';
+      btn.classList.replace('btn-outline-success', 'btn-danger');
+      sendBatch();
+      streamInterval = setInterval(sendBatch, 3000);
+    }
+  }
+
+  async function sendBatch() {
+    const log = document.getElementById('simLog');
+    const res = await fetch('/api/simulate-sensor', { method: 'POST' });
+    const data = await res.json();
+    log.innerHTML = `<strong>[LIVE]</strong> Batch of 5 sensor packets processed in <strong>${data.elapsed}s</strong> (Inserted: ${data.inserted})`;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriHarvest - Admin Complaints Resolution</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agri_theme.css') }}" />
+  <style>
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid #d8e2d3;
+      background: #ffffff;
+      color: #1b4332;
+    }
+    .filter-pill.active {
+      background: #1b4332;
+      color: #ffffff;
+      border-color: #1b4332;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #d8e2d3;
+      vertical-align: top;
+    }
+    th {
+      background: #e8f1e2;
+      color: #1b4332;
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-open {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge-resolved {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .resolve-form {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .resolve-form input {
+      padding: 6px 10px;
+      border: 1px solid #d8e2d3;
+      border-radius: 6px;
+      font-size: 13px;
+      min-width: 180px;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .flash-banner {
+      background: #e8f1e2;
+      border-left: 4px solid #2d6a4f;
+      color: #1b4332;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <strong>AgriHarvest Admin</strong> &mdash; User Complaints &amp; Support Resolution
+    </div>
+    <nav class="nav-links">
+      <a href="{{ url_for('admin_panel') }}">Admin Panel</a>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash-banner">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="filter-bar">
+      <a href="{{ url_for('admin_complaints', status='All') }}"
+         class="filter-pill {% if status_filter == 'All' %}active{% endif %}">All Complaints</a>
+      <a href="{{ url_for('admin_complaints', status='Open') }}"
+         class="filter-pill {% if status_filter == 'Open' %}active{% endif %}">Open</a>
+      <a href="{{ url_for('admin_complaints', status='Resolved') }}"
+         class="filter-pill {% if status_filter == 'Resolved' %}active{% endif %}">Resolved</a>
+    </div>
+
+    <section class="card">
+      <h3>Submitted User Complaints &amp; Dataset Issues</h3>
+      {% if complaints %}
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Submitted By</th>
+                <th>Dataset / Area</th>
+                <th>Complaint Details</th>
+                <th>Submitted At</th>
+                <th>Status</th>
+                <th>Admin Action / Resolution</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for c in complaints %}
+                <tr>
+                  <td>{{ c.user_email }}</td>
+                  <td><strong>{{ c.dataset_name or "General" }}</strong></td>
+                  <td>{{ c.issue_description }}</td>
+                  <td>{{ c.created_at }}</td>
+                  <td>
+                    {% if c.status == "Open" %}
+                      <span class="badge badge-open">Open</span>
+                    {% else %}
+                      <span class="badge badge-resolved">Resolved</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if c.status == "Open" %}
+                      <form class="resolve-form" method="POST" action="{{ url_for('admin_resolve_complaint', ticket_id=c._id) }}">
+                        <input type="text" name="admin_reply" placeholder="Resolution note..." required />
+                        <button type="submit" class="btn-sm">Resolve</button>
+                      </form>
+                    {% else %}
+                      <div><strong>Note:</strong> {{ c.admin_reply or "Resolved by Admin" }}</div>
+                      <small style="color: #526157;">{{ c.resolved_at or "" }}</small>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p style="color: #526157;">No complaints found for the selected filter.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

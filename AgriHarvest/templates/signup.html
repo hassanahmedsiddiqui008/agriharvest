@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriHarvest - Create Account</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agri_theme.css') }}" />
+  <style>
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid #d8e2d3;
+      border-top: 5px solid #2d6a4f;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(27, 67, 50, 0.1);
+    }
+    .auth-card h2 {
+      color: #1b4332;
+      margin-bottom: 6px;
+    }
+    .auth-subtitle {
+      color: #526157;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2922;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d8e2d3;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fafcf8;
+    }
+    .btn-full {
+      width: 100%;
+      margin-top: 6px;
+      padding: 11px;
+    }
+    .flash-msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      background: #e8f1e2;
+      color: #1b4332;
+    }
+    .auth-footer {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+      color: #526157;
+    }
+    .auth-footer a {
+      color: #2d6a4f;
+      font-weight: 600;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <h2>AgriHarvest Sign Up</h2>
+      <p class="auth-subtitle">Register for regional crop analytics &amp; yield forecasting</p>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          {% for msg in messages %}
+            <div class="flash-msg">{{ msg }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('signup') }}">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input id="name" name="name" type="text" placeholder="e.g. Ali Raza" required />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" name="email" type="email" placeholder="you@agriharvest.com" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Create a strong password" required />
+        </div>
+
+        <div class="form-group">
+          <label for="roleSelect">Role</label>
+          <select id="roleSelect" name="role">
+            <option value="Analyst">Analyst</option>
+            <option value="Regional_Officer">Regional Officer</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="regionGroup" style="display: none;">
+          <label for="assignedRegion">Assigned Region</label>
+          <select id="assignedRegion" name="assigned_region">
+            <option value="Sindh">Sindh</option>
+            <option value="Punjab">Punjab</option>
+            <option value="Balochistan">Balochistan</option>
+            <option value="KPK">KPK</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-full">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        Already have an account? <a href="{{ url_for('login') }}">Log in here</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const roleSelect = document.getElementById("roleSelect");
+      const regionGroup = document.getElementById("regionGroup");
+      function toggleRegion() {
+        regionGroup.style.display = roleSelect.value === "Regional_Officer" ? "flex" : "none";
+      }
+      roleSelect.addEventListener("change", toggleRegion);
+      toggleRegion();
+    })();
+  </script>
+</body>
+</html>

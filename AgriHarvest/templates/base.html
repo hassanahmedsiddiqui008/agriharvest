@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>{% block title %}AgriHarvest - Agricultural Analytics Agency{% endblock %}</title>
+  <!-- Google Fonts from AgriCulture Template -->
+  <link href="https://fonts.googleapis.com" rel="preconnect">
+  <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 & Bootstrap Icons (Matches AgriCulture vendor assets) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- AgriCulture Main CSS (if user copies zip assets, plus our theme override) -->
+  <link href="{{ url_for('static', filename='assets/css/main.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='assets/agri_theme.css') }}" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header id="header" class="header d-flex align-items-center">
+    <div class="container d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('home') }}" class="logo d-flex align-items-center text-decoration-none">
+        <i class="bi bi-flower1 fs-2 me-2" style="color: #116530;"></i>
+        <h1 class="sitename">Agri<span>Harvest</span></h1>
+      </a>
+      <nav class="navmenu d-flex align-items-center flex-wrap">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="{{ url_for('upload') }}" class="{% if request.endpoint == 'upload' %}active{% endif %}">Data & IoT Stream</a>
+          <a href="{{ url_for('alerts') }}" class="{% if request.endpoint == 'alerts' %}active{% endif %}">Alerts & Rules</a>
+          <a href="{{ url_for('support') }}" class="{% if request.endpoint == 'support' %}active{% endif %}">Support</a>
+          <span class="badge bg-success ms-2 me-3">{{ current_user.role }} ({{ current_user.assigned_region }})</span>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Logout</a>
+        {% else %}
+          <a href="{{ url_for('home') }}" class="active">Home</a>
+          <a href="{{ url_for('login') }}" class="btn-agri ms-2 text-white">Portal Login</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="container mt-3">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer text-center">
+    <div class="container">
+      <h4>AgriHarvest Agricultural Analytics Agency</h4>
+      <p class="text-white-50 mb-1">Smart Crop Monitoring, Quarantine Validation, Real-Time Alerts & ML Yield Forecasting</p>
+      <small class="text-white-50">&copy; 2026 AgriHarvest Analytics. Styled with AgriCulture Theme.</small>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,11 @@
+field_id,region,crop_type,season,observation_date,rainfall_mm,soil_moisture_pct,irrigation_liters,yield_tons
+F-101,Sindh,Wheat,Rabi,2025-02-10,120.5,35.2,5000,4.2
+F-102,Punjab,Rice,Kharif,2025-07-15,450.0,62.0,12000,6.8
+F-103,Sindh,Cotton,Kharif,2025-08-01,80.0,14.5,3000,2.1
+F-104,Balochistan,,Rabi,2025-03-12,45.0,18.0,2000,1.5
+F-105,KPK,Maize,Kharif,2025-06-20,310.2,48.5,7500,5.4
+F-106,Punjab,Wheat,Rabi,2025-03-05,140.0,38.0,5500,4.6
+F-107,Sindh,Rice,Kharif,2025-07-22,410.5,58.4,11200,6.3
+F-108,Balochistan,Wheat,Rabi,2025-02-28,95.0,26.5,4200,3.1
+F-109,KPK,Wheat,Rabi,2025-03-10,165.0,41.2,6000,4.9
+F-110,Punjab,Cotton,Kharif,2025-08-12,110.0,18.2,3500,2.5

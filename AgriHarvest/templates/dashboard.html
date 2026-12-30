@@ -1,0 +1,477 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - AgriHarvest{% endblock %}
+{% block content %}
+<div class="page-title-banner">
+  <div class="container d-flex justify-content-between align-items-center flex-wrap">
+    <div>
+      <h2>Agricultural Analytics Dashboard</h2>
+      <p class="mb-0 text-white-50">Welcome, {{ current_user.name }} | Role: {{ current_user.role }}</p>
+    </div>
+    <div class="text-end">
+      <span class="badge bg-light text-dark">ML Model MAE: {{ ml_stats.mae }} | RMSE: {{ ml_stats.rmse }}</span>
+      <span class="badge bg-warning text-dark ms-1">Anomalies: {{ ml_stats.anomalies_count }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Filter Bar -->
+  <div class="card agri-card p-3 mb-4">
+    <form method="GET" class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label fw-bold">Region</label>
+        <select name="region" class="form-select" {% if current_user.role == 'Regional_Officer' %}disabled{% endif %}>
+          <option value="All" {% if selected_region == 'All' %}selected{% endif %}>All Regions</option>
+          {% for reg in all_regions %}
+            <option value="{{ reg }}" {% if selected_region == reg %}selected{% endif %}>{{ reg }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold">Crop Type</label>
+        <select name="crop" class="form-select">
+          <option value="All">All Crops</option>
+          {% for c in all_crops %}
+            <option value="{{ c }}" {% if selected_crop == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-bold">Season</label>
+        <select name="season" class="form-select">
+          <option value="All">All Seasons</option>
+          {% for s in all_seasons %}
+            <option value="{{ s }}" {% if selected_season == s %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="submit" class="btn btn-agri w-100"><i class="bi bi-filter me-1"></i>Apply Filters</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4 Summary Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card agri-card p-3">
+        <span class="text-muted small fw-bold">TOTAL CLEAN RECORDS</span>
+        <div class="stat-value">{{ total_records }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card agri-card p-3">
+        <span class="text-muted small fw-bold">ACTIVE ALERTS</span>
+        <div class="stat-value text-danger">{{ active_alerts_count }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card agri-card p-3">
+        <span class="text-muted small fw-bold">AVERAGE YIELD (TONS)</span>
+        <div class="stat-value">{{ avg_yield }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card agri-card p-3">
+        <span class="text-muted small fw-bold">LAST DATA UPDATE</span>
+        <div class="fs-6 fw-bold text-dark mt-2">{{ last_update }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Charts -->
+  {% include "charts3d.html" %}
+
+  <div class="row g-4 mb-4 justify-content-center">
+    <!-- Interactive Yield Simulator -->
+    <div class="col-lg-5">
+      <div class="card agri-card p-4 h-100">
+        <h5><i class="bi bi-magic text-success me-1"></i>ML Yield Predictor</h5>
+        <p class="small text-muted">Simulate next-season harvest yield based on environmental inputs.</p>
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Rainfall (mm)</label>
+          <input type="number" id="predRainfall" class="form-control" value="180" oninput="updateLivePredictionChart()">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-bold">Soil Moisture (%)</label>
+          <input type="number" id="predMoisture" class="form-control" value="42" oninput="updateLivePredictionChart()">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Irrigation (Liters)</label>
+          <input type="number" id="predIrrigation" class="form-control" value="6500" oninput="updateLivePredictionChart()">
+        </div>
+        <button onclick="predictYield()" class="btn btn-agri w-100">Predict Harvest Yield</button>
+        <div id="predResult" class="alert alert-success mt-3 d-none text-center fw-bold"></div>
+      </div>
+    </div>
+
+    <!-- Live 3D Yield Prediction Chart -->
+    <div class="col-lg-7">
+      <div class="card agri-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <h5 class="mb-0"><i class="bi bi-box text-success me-1"></i>3D Harvest Yield Prediction Model</h5>
+            <p class="small text-muted mb-0">Live interactive 3D surface — updates automatically as inputs or predictions change</p>
+          </div>
+          <span class="badge bg-success-subtle text-success border border-success">Live 3D Simulation</span>
+        </div>
+        <div id="livePred3dChart" style="width: 100%; height: 330px;"></div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-2 pt-2 border-top small text-muted">
+          <span><i class="bi bi-arrows-move me-1"></i>Drag to rotate • Scroll to zoom</span>
+          <span id="livePredChartBadge" class="fw-bold text-success">Projected Yield: -- Tons</span>
+        </div>
+
+        <!-- PDF Report Export & Browser Preview Section -->
+        <div class="mt-3 pt-3 border-top bg-light rounded-3 p-3">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-file-earmark-pdf text-danger me-1"></i>Prediction PDF Report</h6>
+              <small class="text-muted">View or download a formatted PDF for the current prediction &amp; 3D chart</small>
+            </div>
+            <div class="d-flex gap-2">
+              <button type="button" onclick="handlePredictionPdf('view')" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-eye me-1"></i>View PDF in Browser
+              </button>
+              <button type="button" onclick="handlePredictionPdf('download')" class="btn btn-agri btn-sm">
+                <i class="bi bi-download me-1"></i>Download PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Browser PDF Viewer -->
+          <div id="pdfPreviewContainer" class="mt-3 d-none">
+            <div class="d-flex justify-content-between align-items-center bg-white border rounded-top px-3 py-2">
+              <span class="small fw-bold text-success"><i class="bi bi-file-pdf me-1"></i>Live Browser PDF Preview</span>
+              <div class="d-flex gap-2">
+                <a id="pdfOpenNewTabLink" href="#" target="_blank" rel="noopener" class="btn btn-link btn-sm text-decoration-none p-0">Open in New Tab</a>
+                <button type="button" onclick="closePdfPreview()" class="btn-close btn-sm" aria-label="Close"></button>
+              </div>
+            </div>
+            <iframe id="pdfBrowserFrame" title="Prediction PDF Preview" style="width: 100%; height: 420px; border: 1px solid #dee2e6; border-top: none; border-radius: 0 0 6px 6px; background: #fff;"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Records Table -->
+  <div class="card agri-card p-4">
+    <h5 class="mb-3">Validated Agricultural Records</h5>
+    <div class="table-responsive">
+      <table class="table table-hover table-agri align-middle">
+        <thead>
+          <tr>
+            <th>Field ID</th>
+            <th>Region</th>
+            <th>Crop</th>
+            <th>Season</th>
+            <th>Date</th>
+            <th>Rainfall (mm)</th>
+            <th>Moisture (%)</th>
+            <th>Yield (Tons)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td class="fw-bold">{{ r.field_id }}</td>
+            <td>{{ r.region }}</td>
+            <td>{{ r.crop_type }}</td>
+            <td>{{ r.season }}</td>
+            <td>{{ r.observation_date }}</td>
+            <td>{{ r.rainfall_mm }}</td>
+            <td>
+              <span class="badge {% if r.soil_moisture_pct < 20 %}bg-danger{% else %}bg-success{% endif %}">
+                {{ r.soil_moisture_pct }}%
+              </span>
+            </td>
+            <td class="fw-bold">{{ r.yield_tons }}</td>
+            <td>
+              {% if r.is_anomaly %}
+                <span class="badge bg-warning text-dark">Anomaly</span>
+              {% else %}
+                <span class="badge bg-light text-success border border-success">Normal</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  let livePredChartInitialized = false;
+  let lastApiPredictedTons = null;
+  let currentPdfBlobUrl = null;
+
+  function estimateYieldTons(rainfall, moisture, irrigation) {
+    const r = Math.max(0, Number(rainfall) || 0);
+    const m = Math.max(0, Number(moisture) || 0);
+    const irr = Math.max(0, Number(irrigation) || 0);
+
+    const rainFactor = 1.45 * Math.exp(-Math.pow((r - 210) / 165, 2));
+    const moistureFactor = 1.52 * Math.exp(-Math.pow((m - 48) / 28, 2));
+    const irrigationFactor = 1.28 * (1 - Math.exp(-irr / 4800)) - Math.max(0, (irr - 9500) * 0.00008);
+    const synergy = 0.00000018 * r * m * Math.min(irr, 9000);
+
+    return Math.max(0.65, Number((0.72 + rainFactor + moistureFactor + irrigationFactor + synergy).toFixed(2)));
+  }
+
+  function updateLivePredictionChart(overrideYieldTons = null) {
+    const chartEl = document.getElementById('livePred3dChart');
+    if (!chartEl || typeof Plotly === 'undefined') return;
+
+    const rainfall = Number(document.getElementById('predRainfall').value) || 0;
+    const moisture = Number(document.getElementById('predMoisture').value) || 0;
+    const irrigation = Number(document.getElementById('predIrrigation').value) || 0;
+
+    if (overrideYieldTons !== null && !isNaN(Number(overrideYieldTons))) {
+      lastApiPredictedTons = Number(overrideYieldTons);
+    } else if (overrideYieldTons === null && arguments.length === 0 && typeof event !== 'undefined' && event && event.type === 'input') {
+      lastApiPredictedTons = null;
+    }
+
+    const baseEst = estimateYieldTons(rainfall, moisture, irrigation);
+    const targetYield = lastApiPredictedTons !== null ? lastApiPredictedTons : baseEst;
+    const scaleRatio = baseEst > 0 ? (targetYield / baseEst) : 1;
+
+    document.getElementById('livePredChartBadge').textContent =
+      'Projected Yield: ' + targetYield.toFixed(2) + ' Tons';
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+    const moistureSteps = [15, 25, 35, 45, 55, 65, 75];
+
+    const zSurface = moistureSteps.map((mVal) =>
+      months.map((_, idx) => {
+        const growth = 0.30 + 0.70 * Math.pow((idx + 1) / months.length, 0.85);
+        return Number((estimateYieldTons(rainfall, mVal, irrigation) * scaleRatio * growth).toFixed(2));
+      })
+    );
+
+    const clampedMoisture = Math.max(15, Math.min(75, moisture));
+    const trajZ = months.map((_, idx) => {
+      const growth = 0.30 + 0.70 * Math.pow((idx + 1) / months.length, 0.85);
+      return Number((targetYield * growth + 0.08).toFixed(2));
+    });
+
+    const traces = [
+      {
+        type: 'surface',
+        x: months,
+        y: moistureSteps,
+        z: zSurface,
+        opacity: 0.85,
+        showscale: false,
+        colorscale: [
+          [0.0, '#1e3a5f'],
+          [0.35, '#2b6cb0'],
+          [0.65, '#38a169'],
+          [1.0, '#185c2b']
+        ],
+        hovertemplate: 'Month: %{x}<br>Moisture: %{y}%<br>Yield: %{z} Tons<extra></extra>'
+      },
+      {
+        type: 'scatter3d',
+        mode: 'lines+markers',
+        x: months,
+        y: months.map(() => clampedMoisture),
+        z: trajZ,
+        line: { color: '#16a34a', width: 6 },
+        marker: { size: 4, color: '#ffffff', line: { color: '#15803d', width: 2 } },
+        hovertemplate: '%{x} Projection<br>Moisture: ' + moisture + '%<br>Yield: %{z} Tons<extra></extra>'
+      },
+      {
+        type: 'scatter3d',
+        mode: 'markers+text',
+        x: ['Jun'],
+        y: [clampedMoisture],
+        z: [trajZ[trajZ.length - 1]],
+        text: [targetYield.toFixed(2) + ' Tons'],
+        textposition: 'top center',
+        textfont: { size: 11, color: '#0f2942' },
+        marker: { size: 7, color: '#22c55e', line: { color: '#0f2942', width: 2 } },
+        hoverinfo: 'skip'
+      }
+    ];
+
+    const layout = {
+      margin: { l: 0, r: 0, b: 0, t: 5 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      showlegend: false,
+      uirevision: 'keep-camera',
+      scene: {
+        aspectratio: { x: 1.15, y: 1, z: 0.85 },
+        camera: { eye: { x: 1.55, y: -1.65, z: 1.15 } },
+        xaxis: { title: 'Month', gridcolor: '#cbd5e1' },
+        yaxis: { title: 'Moisture (%)', range: [15, 75], gridcolor: '#cbd5e1' },
+        zaxis: { title: 'Yield (Tons)', gridcolor: '#cbd5e1' }
+      }
+    };
+
+    const config = { responsive: true, displayModeBar: false };
+
+    if (!livePredChartInitialized) {
+      Plotly.newPlot('livePred3dChart', traces, layout, config);
+      livePredChartInitialized = true;
+    } else {
+      Plotly.react('livePred3dChart', traces, layout, config);
+    }
+
+    const previewBox = document.getElementById('pdfPreviewContainer');
+    if (previewBox && !previewBox.classList.contains('d-none')) {
+      handlePredictionPdf('view');
+    }
+  }
+
+  async function handlePredictionPdf(action) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      alert('PDF library is still loading. Please try again in a moment.');
+      return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    const rainfall = Number(document.getElementById('predRainfall').value) || 0;
+    const moisture = Number(document.getElementById('predMoisture').value) || 0;
+    const irrigation = Number(document.getElementById('predIrrigation').value) || 0;
+    const baseEst = estimateYieldTons(rainfall, moisture, irrigation);
+    const predictedTons = lastApiPredictedTons !== null ? lastApiPredictedTons : baseEst;
+    const predictedKgAcre = Math.round(predictedTons * 1000);
+    const sourceLabel = lastApiPredictedTons !== null ? 'ML Backend API Prediction' : 'Live 3D Simulation Model';
+    const generatedAt = new Date().toLocaleString();
+
+    // Header Banner
+    doc.setFillColor(24, 92, 43);
+    doc.rect(0, 0, 210, 28, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(17);
+    doc.text('AgriHarvest — ML Harvest Yield Prediction Report', 14, 13);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Generated: ' + generatedAt + '  |  User: {{ current_user.name }} ({{ current_user.role }})', 14, 21);
+
+    // Highlighted Prediction Summary Box
+    doc.setFillColor(238, 247, 240);
+    doc.setDrawColor(183, 222, 192);
+    doc.roundedRect(14, 35, 182, 24, 3, 3, 'FD');
+    doc.setTextColor(15, 41, 66);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.text('Predicted Harvest Yield: ' + predictedTons.toFixed(2) + ' Tons (' + predictedKgAcre.toLocaleString() + ' kg/acre)', 20, 45);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(30, 107, 52);
+    doc.text('Source: ' + sourceLabel + '   |   Region Filter: {{ selected_region }}   |   Crop: {{ selected_crop }}', 20, 53);
+
+    // Environmental Inputs Table
+    doc.setTextColor(15, 41, 66);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11.5);
+    doc.text('Environmental Simulation Parameters', 14, 70);
+
+    const rows = [
+      ['Rainfall', rainfall + ' mm'],
+      ['Soil Moisture', moisture + ' %'],
+      ['Irrigation Volume', irrigation.toLocaleString() + ' Liters'],
+      ['Projected Output (Tons)', predictedTons.toFixed(2) + ' Tons'],
+      ['Projected Output (kg/acre)', predictedKgAcre.toLocaleString() + ' kg/acre']
+    ];
+
+    let yPos = 75;
+    rows.forEach((row, index) => {
+      doc.setFillColor(index % 2 === 0 ? 248 : 255, index % 2 === 0 ? 250 : 255, index % 2 === 0 ? 252 : 255);
+      doc.setDrawColor(226, 232, 240);
+      doc.rect(14, yPos, 182, 8.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(51, 65, 85);
+      doc.text(row[0], 18, yPos + 5.8);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(15, 23, 42);
+      doc.text(row[1], 120, yPos + 5.8);
+      yPos += 8.5;
+    });
+
+    // Capture 3D Chart Snapshot
+    const chartEl = document.getElementById('livePred3dChart');
+    if (chartEl && typeof Plotly !== 'undefined') {
+      try {
+        const imgData = await Plotly.toImage(chartEl, { format: 'png', width: 900, height: 480 });
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11.5);
+        doc.setTextColor(15, 41, 66);
+        doc.text('3D Harvest Yield Prediction Surface Snapshot', 14, yPos + 11);
+        doc.setDrawColor(203, 213, 225);
+        doc.rect(14, yPos + 14, 182, 96);
+        doc.addImage(imgData, 'PNG', 15, yPos + 15, 180, 94);
+      } catch (err) {
+        console.warn('3D snapshot skipped:', err);
+      }
+    }
+
+    // Footer
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(8.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text('AgriHarvest Predictive Analytics • Model MAE: {{ ml_stats.mae }} | RMSE: {{ ml_stats.rmse }}', 14, 287);
+
+    const fileName = 'AgriHarvest_Yield_Prediction_' + predictedTons.toFixed(2) + 'Tons.pdf';
+
+    if (action === 'download') {
+      doc.save(fileName);
+    } else {
+      if (currentPdfBlobUrl) {
+        URL.revokeObjectURL(currentPdfBlobUrl);
+      }
+      const pdfBlob = doc.output('blob');
+      currentPdfBlobUrl = URL.createObjectURL(pdfBlob);
+
+      const previewContainer = document.getElementById('pdfPreviewContainer');
+      const iframe = document.getElementById('pdfBrowserFrame');
+      const newTabLink = document.getElementById('pdfOpenNewTabLink');
+
+      iframe.src = currentPdfBlobUrl;
+      newTabLink.href = currentPdfBlobUrl;
+      previewContainer.classList.remove('d-none');
+    }
+  }
+
+  function closePdfPreview() {
+    document.getElementById('pdfPreviewContainer').classList.add('d-none');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    updateLivePredictionChart();
+  });
+
+  async function predictYield() {
+    const box = document.getElementById('predResult');
+    box.classList.remove('d-none');
+    try {
+      const res = await fetch("{{ url_for('api_predict_yield') }}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rainfall_mm: Number(document.getElementById('predRainfall').value),
+          soil_moisture_pct: Number(document.getElementById('predMoisture').value),
+          irrigation_liters: Number(document.getElementById('predIrrigation').value)
+        })
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      box.textContent = 'Predicted yield: ' + data.predicted_yield_tons + ' tons';
+      updateLivePredictionChart(data.predicted_yield_tons);
+    } catch (e) {
+      box.textContent = 'Prediction failed. Please try again.';
+    }
+  }
+</script>
+{% endblock %}

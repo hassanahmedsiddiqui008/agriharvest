@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Support & Feedback - AgriHarvest{% endblock %}
+{% block content %}
+<div class="page-title-banner">
+  <div class="container">
+    <h2>Dataset Support & Issue Resolution</h2>
+    <p class="mb-0 text-white-50">Report data anomalies or request dataset assistance</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card agri-card p-4">
+        <h5>Submit Support Ticket</h5>
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">Dataset / File Name</label>
+            <input type="text" name="dataset_name" class="form-control" placeholder="e.g., sample_data.csv" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Issue Description</label>
+            <textarea name="issue_description" rows="4" class="form-control" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-agri w-100">Submit Ticket</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="card agri-card p-4">
+        <h5>Support Tickets</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-agri">
+              <tr>
+                <th>User</th>
+                <th>Dataset</th>
+                <th>Issue</th>
+                <th>Status</th>
+                {% if current_user.role == 'Admin' %}<th>Action</th>{% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in tickets %}
+              <tr>
+                <td>{{ t.user_email }}</td>
+                <td class="fw-bold">{{ t.dataset_name }}</td>
+                <td>{{ t.issue_description }}</td>
+                <td>
+                  <span class="badge {% if t.status == 'Open' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                    {{ t.status }}
+                  </span>
+                </td>
+                {% if current_user.role == 'Admin' %}
+                <td>
+                  {% if t.status == 'Open' %}
+                  <form method="POST" action="{{ url_for('resolve_ticket', ticket_id=t._id) }}">
+                    <button class="btn btn-sm btn-success">Resolve</button>
+                  </form>
+                  {% endif %}
+                </td>
+                {% endif %}
+              </tr>
+              {% else %}
+              <tr><td colspan="5" class="text-center text-muted">No support tickets found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriHarvest - Admin Panel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/agri_theme.css') }}" />
+  <style>
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #d8e2d3;
+    }
+    th {
+      background: #e8f1e2;
+      color: #1b4332;
+      font-weight: 700;
+    }
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    select.compact {
+      padding: 6px 8px;
+      border: 1px solid #d8e2d3;
+      border-radius: 6px;
+      background: #fafcf8;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .btn-danger {
+      background: #b91c1c;
+    }
+    .btn-danger:hover {
+      background: #991b1b;
+    }
+    .flash-banner {
+      background: #e8f1e2;
+      border-left: 4px solid #2d6a4f;
+      color: #1b4332;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <strong>AgriHarvest Admin</strong> &mdash; System &amp; User Management
+    </div>
+    <nav class="nav-links">
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('upload') }}">Upload Data</a>
+      <a href="{{ url_for('alerts') }}">Alerts</a>
+      <a href="{{ url_for('admin_complaints') }}">Complaints ({{ open_complaints }})</a>
+      <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="flash-banner">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Registered Users</div>
+        <div class="kpi-value">{{ users | length }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Clean Harvest Records</div>
+        <div class="kpi-value">{{ total_records }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Quarantined Rows</div>
+        <div class="kpi-value">{{ quarantine_count }}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Open User Complaints</div>
+        <div class="kpi-value">{{ open_complaints }}</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>User Accounts &amp; Role-Based Access Control</h3>
+      <div style="overflow-x: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Current Role</th>
+              <th>Assigned Region</th>
+              <th>Update Role &amp; Region</th>
+              <th>Remove</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td><strong>{{ u.name }}</strong></td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.role }}</td>
+                <td>{{ u.assigned_region or "All" }}</td>
+                <td>
+                  <form class="inline-form" method="POST" action="{{ url_for('update_user_role', user_id=u._id) }}">
+                    <select name="role" class="compact">
+                      <option value="Admin" {% if u.role == "Admin" %}selected{% endif %}>Admin</option>
+                      <option value="Analyst" {% if u.role == "Analyst" %}selected{% endif %}>Analyst</option>
+                      <option value="Regional_Officer" {% if u.role == "Regional_Officer" %}selected{% endif %}>Regional_Officer</option>
+                    </select>
+                    <select name="assigned_region" class="compact">
+                      <option value="All" {% if u.assigned_region == "All" %}selected{% endif %}>All</option>
+                      <option value="Sindh" {% if u.assigned_region == "Sindh" %}selected{% endif %}>Sindh</option>
+                      <option value="Punjab" {% if u.assigned_region == "Punjab" %}selected{% endif %}>Punjab</option>
+                      <option value="Balochistan" {% if u.assigned_region == "Balochistan" %}selected{% endif %}>Balochistan</option>
+                      <option value="KPK" {% if u.assigned_region == "KPK" %}selected{% endif %}>KPK</option>
+                    </select>
+                    <button type="submit" class="btn-sm">Save</button>
+                  </form>
+                </td>
+                <td>
+                  <form method="POST" action="{{ url_for('delete_user', user_id=u._id) }}">
+                    <button type="submit" class="btn-sm btn-danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

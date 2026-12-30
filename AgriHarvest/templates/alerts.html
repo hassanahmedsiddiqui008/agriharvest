@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Alerts & Thresholds - AgriHarvest{% endblock %}
+{% block content %}
+<div class="page-title-banner">
+  <div class="container">
+    <h2>Field Alerts & Threshold Rules</h2>
+    <p class="mb-0 text-white-50">Automated environmental warnings & admin threshold configurations</p>
+  </div>
+</div>
+
+<div class="container">
+  {% if current_user.role == 'Admin' %}
+  <div class="card agri-card p-4 mb-4">
+    <h5>Configure New Alert Threshold</h5>
+    <form method="POST" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Parameter</label>
+        <select name="parameter" class="form-select">
+          <option value="soil_moisture_pct">Soil Moisture (%)</option>
+          <option value="rainfall_mm">Rainfall (mm)</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Minimum Threshold</label>
+        <input type="number" step="0.1" name="min_threshold" class="form-control" value="20.0" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Region</label>
+        <select name="region" class="form-select">
+          <option value="All">All Regions</option>
+          <option value="Sindh">Sindh</option>
+          <option value="Punjab">Punjab</option>
+          <option value="Balochistan">Balochistan</option>
+          <option value="KPK">KPK</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-agri w-100">Add Rule</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <div class="card agri-card p-4">
+    <h5 class="mb-3">Generated Field Alerts</h5>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle">
+        <thead class="table-agri">
+          <tr>
+            <th>Created At</th>
+            <th>Field ID</th>
+            <th>Region</th>
+            <th>Alert Message</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in alerts %}
+          <tr>
+            <td>{{ a.created_at }}</td>
+            <td class="fw-bold">{{ a.field_id }}</td>
+            <td>{{ a.region }}</td>
+            <td>{{ a.message }}</td>
+            <td>
+              <span class="badge {% if a.status == 'Active' %}bg-danger{% else %}bg-success{% endif %}">{{ a.status }}</span>
+            </td>
+            <td>
+              {% if a.status == 'Active' %}
+              <form method="POST" action="{{ url_for('resolve_alert', alert_id=a._id) }}">
+                <button class="btn btn-sm btn-outline-success">Mark Resolved</button>
+              </form>
+              {% else %}
+              <span class="text-muted small">Resolved</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted">No alerts recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

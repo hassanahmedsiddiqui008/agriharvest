@@ -1,0 +1,138 @@
+/* AgriHarvest Theme - Matched to AgriCulture v1.0.0 Template */
+:root {
+  --default-font: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --heading-font: "Merriweather", serif;
+  --background-color: #ffffff;
+  --default-color: #212529;
+  --heading-color: #2d465e;
+  --accent-color: #116530;
+  --accent-light: #198754;
+  --surface-color: #ffffff;
+  --dark-bg: #060606;
+}
+
+body {
+  font-family: var(--default-font);
+  color: var(--default-color);
+  background-color: #f6f9f7;
+}
+
+h1, h2, h3, h4, h5, h6, .sitename {
+  font-family: var(--heading-font);
+  color: var(--heading-color);
+}
+
+/* Header / Navbar matching AgriCulture */
+.header {
+  background-color: #ffffff;
+  box-shadow: 0px 2px 15px rgba(0, 0, 0, 0.08);
+  padding: 14px 0;
+  position: sticky;
+  top: 0;
+  z-index: 997;
+}
+
+.header .logo h1 {
+  font-size: 26px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent-color);
+}
+
+.header .logo span {
+  color: #2d465e;
+}
+
+.navmenu a {
+  color: #212529;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 10px 16px;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.navmenu a:hover, .navmenu a.active {
+  color: var(--accent-color);
+}
+
+/* Hero Section matching AgriCulture */
+.hero-section {
+  background: linear-gradient(rgba(6, 35, 16, 0.78), rgba(17, 101, 48, 0.75)),
+              url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80') center/cover no-repeat;
+  min-height: 82vh;
+  display: flex;
+  align-items: center;
+  color: #ffffff;
+}
+
+.hero-section h1 {
+  color: #ffffff;
+  font-size: 3rem;
+  font-weight: 700;
+}
+
+.btn-agri {
+  background-color: var(--accent-color);
+  color: #ffffff;
+  border: none;
+  padding: 10px 26px;
+  border-radius: 4px;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.btn-agri:hover {
+  background-color: #0d4f25;
+  color: #ffffff;
+}
+
+/* Page Title Banner */
+.page-title-banner {
+  background: linear-gradient(rgba(17, 101, 48, 0.88), rgba(6, 6, 6, 0.82));
+  color: #ffffff;
+  padding: 36px 0;
+  margin-bottom: 30px;
+}
+
+.page-title-banner h2 {
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+
+/* Cards & Tables */
+.agri-card {
+  background: #ffffff;
+  border: none;
+  border-top: 4px solid var(--accent-color);
+  border-radius: 6px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+  transition: transform 0.2s;
+}
+
+.agri-card:hover {
+  transform: translateY(-2px);
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent-color);
+}
+
+.table-agri thead {
+  background-color: var(--accent-color);
+  color: #ffffff;
+}
+
+/* Footer matching AgriCulture dark-background */
+.footer {
+  background-color: var(--dark-bg);
+  color: #ffffff;
+  padding: 40px 0 20px;
+  margin-top: 60px;
+}
+
+.footer h4 {
+  color: #ffffff;
+}
